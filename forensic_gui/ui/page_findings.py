@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QPushButton, QSplitter, QTableView,
                                QTextBrowser, QVBoxLayout, QWidget)
 
+from ..core.correlation.render import chains_html
 from ..core.findings import SEVERITIES, counts
 from ..i18n import is_rtl, tr
 from .models import FindingsModel, FindingsProxy
@@ -65,8 +66,11 @@ class FindingsPage(QWidget):
         self.detail = QTextBrowser()
         self.detail.setOpenExternalLinks(True)
         split.addWidget(self.detail)
+        self.chains = QTextBrowser()
+        split.addWidget(self.chains)
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 1)
+        split.setStretchFactor(2, 2)
         lay.addWidget(split, 1)
 
         state.findingsChanged.connect(self.refresh)
@@ -90,6 +94,10 @@ class FindingsPage(QWidget):
         for i, w in enumerate((90, 280, 60, 150, 380, 150)):
             self.view.setColumnWidth(i, w)
         self._selected()
+        rtl = is_rtl()
+        self.chains.setHtml(f"<div dir='{'rtl' if rtl else 'ltr'}'><h2>{tr('chains.title')}</h2>"
+                            f"{chains_html(self.state.correlation, tr)}"
+                            f"<p style='color:gray'>{tr('chains.disclaimer')}</p></div>")
 
     def _chips_changed(self):
         self.proxy.set_hidden({s for s, b in self.chips.items() if not b.isChecked()})

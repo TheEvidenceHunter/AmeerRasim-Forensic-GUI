@@ -8,6 +8,7 @@ from typing import Dict, Iterable, List
 
 from .. import APP_NAME, APP_AUTHOR, __version__
 from ..i18n import tr
+from .correlation.render import chains_html
 from .findings import Finding, SEVERITIES, counts
 from .hashing import human_size
 from .results import ResultTable, fmt
@@ -44,6 +45,7 @@ def build_html_report(
     findings: List[Finding],
     lang: str = "en",
     max_rows: int = 500,
+    correlation=None,
 ) -> str:
     rtl = lang == "ar"
     c = counts(findings)
@@ -93,6 +95,10 @@ def build_html_report(
         w("</table></div>")
     else:
         w(f"<p>{escape(tr('report.nofindings'))}</p>")
+
+    if correlation is not None:
+        w(f"<h2>{escape(tr('report.chains'))}</h2><div class=card>{chains_html(correlation, tr)}</div>")
+        w(f"<p class=note>{escape(tr('chains.disclaimer'))}</p>")
 
     w(f"<h2>{escape(tr('report.results'))}</h2>")
     for name, t in results.items():

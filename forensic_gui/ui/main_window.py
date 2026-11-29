@@ -231,7 +231,8 @@ class MainWindow(QMainWindow):
         if not path:
             return
         try:
-            html = build_html_report(c, self.state.results, self.state.findings, language())
+            html = build_html_report(c, self.state.results, self.state.findings, language(),
+                                     correlation=self.state.correlation)
             Path(path).write_text(html, encoding="utf-8")
         except OSError as e:
             QMessageBox.warning(self, tr("msg.error"), str(e))

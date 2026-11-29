@@ -12,10 +12,21 @@ from PySide6.QtCore import QObject, QSettings, QTimer, Signal
 from .. import ORG_NAME
 from ..core import catalog, findings as findings_mod, runner
 from ..core.case import Case, default_cases_dir, set_cases_dir
+from ..core.correlation import Correlation, correlate
 from ..core.findings import Finding
 from ..core.results import ParseError, ResultTable, parse_vol_json
 from ..i18n import tr
 from .jobs import JobManager, run_in_background
+
+
+def _analyze_all(snapshot):
+    """Rule-based findings, then ChainRank correlation over them (a correlation failure never loses findings)."""
+    res = findings_mod.analyze(snapshot)
+    try:
+        corr = correlate(snapshot, res)
+    except Exception:  # noqa: BLE001 - correlation is an enhancement, not a prerequisite
+        corr = None
+    return res, corr
 
 
 class AppState(QObject):
@@ -33,6 +44,7 @@ class AppState(QObject):
         self.case = Case()
         self.results: Dict[str, ResultTable] = {}
         self.findings: List[Finding] = []
+        self.correlation: Optional[Correlation] = None
         self.flagged: Dict[str, Dict[int, str]] = {}
         self._analysis_gen = 0
         set_cases_dir(self.pref("cases_dir", ""))
@@ -98,6 +110,7 @@ class AppState(QObject):
         self.case = Case()
         self.results.clear()
         self.findings = []
+        self.correlation = None
         self.flagged = {}
         self.caseChanged.emit()
         self.findingsChanged.emit()
@@ -197,14 +210,15 @@ class AppState(QObject):
         gen = self._analysis_gen
         snapshot = dict(self.results)
         run_in_background(
-            lambda: findings_mod.analyze(snapshot),
+            lambda: _analyze_all(snapshot),
             lambda res, g=gen: self._analysis_done(g, res),
             lambda e: self.log("error", f"Analysis failed: {e}"),
         )
 
-    def _analysis_done(self, gen: int, res: List[Finding]) -> None:
+    def _analysis_done(self, gen: int, out) -> None:
         if gen != self._analysis_gen:
             return
+        res, self.correlation = out
         self.findings = res
         flagged: Dict[str, Dict[int, str]] = {}
         for f in res:
