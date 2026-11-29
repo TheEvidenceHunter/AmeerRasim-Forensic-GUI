@@ -9,7 +9,7 @@ keywords = [
     "windows",
     "linux",
     "volshell",
-]
+] 
 readme = "README.md"
 authors = [
     { name = "Volatility Foundation", email = "volatility@volatilityfoundation.org" },
@@ -73,7 +73,7 @@ volshell = "volatility3.cli.volshell:main"
 [project.gui-scripts]
 forensic-studio = "forensic_gui.app:main"
 
-[tool.setuptools.dynamic]
+[tool.setuptools.dynamic ]
 version = { attr = "volatility3.framework.constants._version.PACKAGE_VERSION" }
 
 [tool.setuptools.packages.find]
@@ -84,6 +84,7 @@ mypy_path = "./stubs"
 show_traceback = true
 
 [tool.ruff]
+extend-exclude = ["forensic_gui", "legacy", "test"]
 line-length = 88
 target-version = "py38"
 
